@@ -1,0 +1,36 @@
+name: PR Target Checkout Test
+
+on:
+  pull_request_target:
+    types: [labeled]
+
+jobs:
+  with-flag:
+    # Mirrors the real fix: label-gated + allow-unsafe-pr-checkout: true
+    if: github.event.label.name == 'O-AI-Review'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head WITH flag (expected PASS)
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+          allow-unsafe-pr-checkout: true
+      - name: Show what was checked out
+        run: |
+          echo "triggering label: ${{ github.event.label.name }}"
+          echo "HEAD commit:"
+          git log --oneline -1
+          echo "fork marker file:"
+          cat FORK_MARKER.txt || echo "(marker missing)"
+
+  without-flag:
+    # Same trigger, but NO flag -> should fail with the pwn-request refusal
+    if: github.event.label.name == 'O-AI-Review'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head WITHOUT flag (expected FAIL)
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
